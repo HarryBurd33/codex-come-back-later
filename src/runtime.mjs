@@ -84,7 +84,9 @@ export function createRuntime({store, randomUUID, channel}) {
           message: {id: current ? 'local.comeBackLater.remove' : 'local.comeBackLater.mark',
             defaultMessage: current ? 'Remove Come back later' : 'Come back later',
             description: 'Toggle the persistent reminder for this chat'},
-          onSelect: () => change(key, current ? {type:'unmark'} : {type:'mark',generation:randomUUID()})
+          onSelect: () => change(key, current
+            ? {type:'unmark',expectedGeneration:current.generation}
+            : {type:'mark',generation:randomUUID(),expectedGeneration:null})
         }];
       };
     },

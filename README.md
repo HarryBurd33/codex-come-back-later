@@ -81,7 +81,10 @@ files, stale acceptance, an updated original, or uncertain prior operations. It 
 launches or quits Codex. Open the installed icon normally and confirm your chats and marker.
 
 If your Applications directory is not writable, select an existing user-owned Applications
-directory with `--target`. Keep your repository, build records and backup for recovery.
+directory with `--target`. Keep the exact checkout used to make each active plan, along
+with its build records and backup. Use that checkout for retries and removal. Plans bind
+the tool hashes of their checkout. Use a separate fresh checkout for upgraded builds and
+new plans.
 Do not use a new label to bypass an uncertain or failed transaction; preserve it for review.
 
 ## Disable or remove

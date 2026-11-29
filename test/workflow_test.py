@@ -65,6 +65,17 @@ class PortablePolicyTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'Unsupported version'):policy.install('pilot')
         self.assertFalse((self.target.parent/'.codex-marker-pilot').exists())
 
+    def test_old_installation_requires_its_bound_tools_for_disable(self):
+        self.prepare()
+        policy.install('pilot')
+        original_pins = policy.tool_pins()
+        changed_pins = {**original_pins, 'scripts/recovery.py':r.digest(b'changed tooling')}
+        with patch.object(policy, 'tool_pins', return_value=changed_pins):
+            with self.assertRaisesRegex(ValueError, 'tools or manifest changed'):
+                policy.disable('pilot')
+        self.assertEqual(tx.contents(self.target), self.record['bundle_fingerprint'])
+        self.assertEqual(policy.disable('pilot')['status'], 'retired')
+
     def test_original_source_and_nested_targets_are_refused(self):
         for target in (self.original,self.source,self.original/'Nested.app',self.source/'Nested.app'):
             with self.assertRaises(ValueError):policy.safe_target(target,self.original,self.source)

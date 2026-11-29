@@ -13,6 +13,8 @@ export function isAccepted(result) {
 }
 
 export function transition(current, command) {
+  if (Object.hasOwn(command, 'expectedGeneration') &&
+      (current?.generation ?? null) !== command.expectedGeneration) return current;
   if (command.type === 'mark') {
     if (typeof command.generation !== 'string' || !command.generation.length) {
       throw new TypeError('A new marking generation is required');

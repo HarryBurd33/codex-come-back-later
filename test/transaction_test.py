@@ -47,6 +47,23 @@ class AlongsideTransactionTest(unittest.TestCase):
         with patch.object(t,'move_absent',interrupted),self.assertRaises(InterruptedError):self.retire()
         self.retire();self.assertFalse(self.target.exists())
 
+    def test_installer_can_retry_after_journal_replace_error(self):
+        with patch.object(r.os, 'replace', side_effect=InterruptedError('before journal replace')):
+            with self.assertRaises(InterruptedError):
+                self.install()
+        self.assertEqual({path.name for path in self.directory.iterdir()}, {'lock'})
+        self.assertFalse(self.target.exists())
+        self.assertEqual(self.install()['status'], 'installed')
+
+    def test_committed_journal_is_retained_if_sync_fails(self):
+        self.directory.mkdir(mode=0o700)
+        record = self.directory/'journal.json'
+        with patch.object(r, 'sync_directory', side_effect=OSError('after journal replace')):
+            with self.assertRaises(OSError):
+                r.write_json(record, {'phase':'staging'})
+        self.assertEqual(r.read_json(record), {'phase':'staging'})
+        self.assertEqual({path.name for path in self.directory.iterdir()}, {'journal.json'})
+
     def test_foreign_target_is_never_overwritten_even_if_created_at_rename(self):
         move=t.move_absent
         def interloper(a,b):b.mkdir();(b/'keep').write_text('foreign');move(a,b)
