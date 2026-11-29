@@ -90,6 +90,20 @@ test('restart recreates runtime while preserving minimal stored metadata',async(
   assert.equal(menu[0].message.defaultMessage,'Remove Come back later');
   assert.deepEqual(Object.keys(await x.read(A)),['generation']);
 });
+test('stale menus preserve markers changed in another window',async()=>{
+  const x=setup();
+  const [mark]=await x.runtime.wrapMenu(()=>[],A)();
+  await x.mark(A);
+  const first=await x.read(A);
+  await mark.onSelect();
+  assert.deepEqual(await x.read(A),first);
+  const [remove]=await x.runtime.wrapMenu(()=>[],A)();
+  await x.mark(A);
+  await x.mark(A);
+  const newer=await x.read(A);
+  await remove.onSelect();
+  assert.deepEqual(await x.read(A),newer);
+});
 test('private ticket is omitted by JSON transport and preserves prompt content',async()=>{
   const x=setup();await x.mark(A);
   const options=await x.runtime.capture(x.runtime.human({}),A);

@@ -3,6 +3,8 @@
 Keep the feature focused on one per-chat marker. Opening a chat must never clear it.
 Capture explicit human intent before asynchronous work; clear only the captured
 generation after authoritative acceptance in the same account, host and chat.
+A menu's removal action applies only to the marker generation it displayed.
+A marking action applies only if the chat is unmarked when selected.
 
 Run the core tests, macOS fixture tests and pinned-source integration tests before
 changing a supported build. Record native observations separately from offline tests.
