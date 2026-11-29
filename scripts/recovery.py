@@ -76,12 +76,19 @@ def fingerprint(entries):
 
 def write_json(path, value):
     canonical(path)
-    with tempfile.NamedTemporaryFile(mode='w', dir=path.parent, prefix='.journal-',
-                                     delete=False) as stream:
-        json.dump(value, stream, sort_keys=True, indent=2)
-        stream.flush()
-        os.fsync(stream.fileno())
-    os.replace(stream.name, path)
+    staged = None
+    try:
+        with tempfile.NamedTemporaryFile(mode='w', dir=path.parent, prefix='.journal-',
+                                         delete=False) as stream:
+            staged = Path(stream.name)
+            json.dump(value, stream, sort_keys=True, indent=2)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(staged, path)
+        staged = None
+    finally:
+        if staged is not None:
+            staged.unlink(missing_ok=True)
     sync_directory(path.parent)
 
 
