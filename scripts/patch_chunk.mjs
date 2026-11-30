@@ -6,7 +6,13 @@ process.setUncaughtExceptionCaptureCallback(error => {
 });
 
 const input = JSON.parse(readFileSync(0, 'utf8'));
-const source = input.source;
+let source = input.source;
+let modules = input.modules;
+if (input.build === '30866') {
+  const {patchBookmark30866} = await import('./bookmark_30866.mjs');
+  source = await patchBookmark30866(input.path, input.rawSource, source);
+  modules = [];
+}
 if (!source.startsWith('export const __rspack_esm_ids=')) throw Error('Unexpected chunk format');
 // Pinned installed chunks export function tables. No module factory is invoked.
 let chunk;
@@ -22,7 +28,7 @@ function replaceOne(text, before, after, label) {
   return text.replace(before, () => after);
 }
 const runtime = 'globalThis.__codexComeBackLater';
-for (const id of input.modules) {
+for (const id of modules) {
   const original = chunk.__webpack_modules__[id]?.toString();
   if (!original) throw Error(`Missing factory ${id}`);
   let modified = original;

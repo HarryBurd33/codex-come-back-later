@@ -49,8 +49,8 @@ int main(int argc, char **argv) {
     NSDictionary *config = [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
     if (![config isKindOfClass:NSDictionary.class]) fail(@"Invalid launcher configuration.");
     NSDictionary *original = [NSDictionary dictionaryWithContentsOfFile:config[@"originalInfo"]];
-    if (![original[@"CFBundleVersion"] isEqual:config[@"originalBuild"]] ||
-        ![original[@"CFBundleShortVersionString"] isEqual:config[@"originalVersion"]])
+    if (![original[@"CFBundleVersion"] isEqual:@__MARKER_ORIGINAL_BUILD__] ||
+        ![original[@"CFBundleShortVersionString"] isEqual:@__MARKER_ORIGINAL_VERSION__])
       fail(@"The original Codex app has changed or is unavailable. Use the original app and request a marker compatibility review before continuing.");
     directory(config[@"sharedCodexHome"],NO,NO);
     NSString *root = config[@"root"];

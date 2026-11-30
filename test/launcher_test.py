@@ -45,6 +45,18 @@ class LauncherTest(unittest.TestCase):
         result=self.run_launcher();self.assertNotEqual(result.returncode,0)
         self.assertIn('compatibility review',result.stderr);self.assertFalse(self.state.exists())
 
+    def test_upgraded_launcher_preserves_old_receipt_and_requires_current_original(self):
+        self.assertEqual(self.run_launcher().returncode,0)
+        receipt = self.state/'isolation.json'
+        old_receipt = receipt.read_bytes()
+        current = {'CFBundleVersion':'30866','CFBundleShortVersionString':'26.1120.50957'}
+        a.compile_launcher(self.config,self.launcher,self.root/'launcher.m',original_info=current,test=True)
+        self.assertNotEqual(self.run_launcher().returncode,0)
+        self.info.write_bytes(plistlib.dumps(current))
+        result = self.run_launcher()
+        self.assertEqual(result.returncode,0,result.stderr)
+        self.assertEqual(receipt.read_bytes(),old_receipt)
+
     def test_changed_or_symlinked_receipt_is_not_overwritten(self):
         self.assertEqual(self.run_launcher().returncode,0)
         receipt=self.state/'isolation.json';receipt.write_bytes(b'changed')

@@ -97,6 +97,43 @@ class PortablePolicyTest(unittest.TestCase):
             with self.assertRaises(ValueError):policy.audit(self.source,self.record,None)
 
 
+class ProfileUpgradeTest(unittest.TestCase):
+    def test_only_the_same_configuration_can_reuse_its_prior_receipt(self):
+        with tempfile.TemporaryDirectory() as folder:
+            home = Path(folder).resolve()
+            app = home/'Original.app'
+            shared = home/'chat-home'
+            shared.mkdir()
+            with patch.object(Path,'home',return_value=home):
+                args = app, shared, 'local.test.marker'
+                previous = build.configuration(*args,build.pins('27194'))
+                current = build.configuration(*args,build.pins('30866'))
+                self.assertEqual(current['originalBuild'],'30866')
+                state = Path(previous['root'])
+                state.mkdir(mode=0o700,parents=True)
+                receipt = state/'isolation.json'
+                original_bytes = build.config_bytes(previous)
+                receipt.write_bytes(original_bytes)
+                self.assertEqual(build.configuration(*args,build.pins('30866')),previous)
+                self.assertEqual(receipt.read_bytes(),original_bytes)
+                for field, value in (('sharedCodexHome','/another-home'),('originalInfo','/other-app'),
+                                     ('originalVersion','unreviewed-version')):
+                    changed = build.config_bytes({**previous,field:value})
+                    receipt.write_bytes(changed)
+                    with self.assertRaisesRegex(ValueError,'another configuration'):
+                        build.configuration(*args,build.pins('30866'))
+                    self.assertEqual(receipt.read_bytes(),changed)
+
+    def test_supported_but_different_original_cannot_install_an_existing_candidate(self):
+        with tempfile.TemporaryDirectory() as folder:
+            app = Path(folder).resolve()/'Original.app'
+            (app/'Contents').mkdir(parents=True)
+            import plistlib
+            (app/'Contents/Info.plist').write_bytes(plistlib.dumps({'CFBundleVersion':'30866'}))
+            with self.assertRaisesRegex(ValueError,'no longer matches this candidate'):
+                build.source(app,required_build='27194')
+
+
 class ArchiveReadbackTest(unittest.TestCase):
     def test_alias_empty_added_file_and_corrupt_archive(self):
         with tempfile.TemporaryDirectory() as folder:

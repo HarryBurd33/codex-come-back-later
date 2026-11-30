@@ -1,26 +1,23 @@
 # Contributing
 
-Keep the feature focused on one per-chat marker. Opening a chat must never clear it.
-Capture explicit human intent before asynchronous work; clear only the captured
-generation after authoritative acceptance in the same account, host and chat.
-A menu's removal action applies only to the marker generation it displayed.
-A marking action applies only if the chat is unmarked when selected.
+Preserve the bookmark and request indicator as independent features.
 
-Run the core tests, macOS fixture tests and pinned-source integration tests before
-changing a supported build. Record native observations separately from offline tests.
-Never add conversation capture, account credentials or network calls to the marker.
+## Bookmark
 
-For a new Codex build, review its actual row, composer and receipt paths. Add exact
-source hashes and reject unknown versions. Preserve active ASAR/native integrity and
-the original app; verify signing and native behavior before accepting a port. A string
-replacement that merely stops throwing is not evidence of correct integration.
+Opening a chat must preserve its marker. Capture explicit human intent before asynchronous submission and clear only the captured generation after an authoritative direct or queued acceptance in the same account, host and chat. A menu removal applies only to the generation it displayed. A marking action applies only while the chat is unmarked.
 
-Do not commit `build/`, app bundles, ASAR archives, extracted factories, provisioning
-profiles, signing certificates, private keys, logs containing personal data, or local
-account/chat metadata. The optional fixture generator reads those factories locally;
-its outputs stay ignored. Submit changes through a pull request with the relevant test
-results and the supported build/architecture.
+## Request indicator
 
-If install or removal stops, preserve its plan, journal and complete bundle. Do not
-delete an unknown stage or overwrite a target. Report the failure with personal paths,
-account identifiers and signing identity details redacted.
+Mount beside the native composer using the current account, host, chat and concrete turn ID. A queued prompt may clear a bookmark before the new turn starts. Preserve the running turn through that interval. Recover from ready native state, ignore obsolete events, and use a successful terminal outcome as the only source of 100%.
+
+Qualify each numeric estimate independently. Document the source, denominator, timing basis and scope changes that invalidate it. Keep unequal plan steps, token counts and a tool's own progress out of whole-request percentages. Retain indeterminate, time-only and percent-only states. Check native wait states, draft focus, reduced motion, accessibility values and timer/listener cleanup.
+
+## Tests and porting
+
+Run `npm test` for the portable bookmark, estimator, host-adapter and indicator tests. Run `npm run test:macos` for the macOS fixture suite. Generate local fixtures for the official package and run the matching `test:integration:27194` or `test:integration:30866` script. A skipped source probe still needs the relevant package before acceptance. Report native observations separately from controlled-clock, browser and source-factory checks. [Verification scope](docs/VERIFICATION.md)
+
+For a new build, verify its official signature and pin the exact package and affected sources. Trace the sidebar row, menu, composer, explicit submissions and receipts, plus the reactive turn selectors and completion handler. Preserve archive/native integrity and verify the signed candidate before recording a successful native check.
+
+Keep `build/`, app bundles, ASAR archives, extracted factories, provisioning profiles, signing identities, credentials, chat content and private logs out of commits. The runtime should work without new network calls or recording conversation text. Submit relevant test results with the build and architecture.
+
+If installation or removal stops, preserve the existing plan, journal and complete bundle. Redact personal paths, account/chat identifiers and signing details when reporting failures. Use the checkout that owns the plan for recovery.
