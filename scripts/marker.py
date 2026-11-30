@@ -16,7 +16,11 @@ import alongside_transaction as transaction
 PLANS = r.ROOT/'build/installations'
 CHECKS = ['normal icon launch','existing chats visible','native marker and manual removal',
           'accepted direct and queued prompts clear','drafts and assistant response retain',
-          'normal restart retains marker','light/dark and keyboard toggle']
+          'normal restart retains marker','light/dark and keyboard toggle',
+          'request progress fits above the editor while typing',
+          'request progress follows the correct chat when switching',
+          'running request reaches complete and the idle composer clears',
+          'multi-step request observations include an ETA range compared with actual time left']
 
 
 def now():return datetime.now(timezone.utc).isoformat()
@@ -104,7 +108,7 @@ def plan(name, label, target):
     r.require(not directory.exists() and not transaction_dir.exists() and not target.exists(),
               'Existing target/plan/transaction requires reconciliation')
     require_acceptance(r.read_json(source_dir/'acceptance.json'),record)
-    build.source(Path(record['original_app']))
+    build.source(Path(record['original_app']), record.get('source_build') or record.get('isolation',{}).get('originalBuild'))
     macl = before_macl(source_dir,record);actual = audit(source,record,macl)
     value = {'schema':1,'name':name,'label':label,'target':str(target),'source':str(source),
              'transaction':str(transaction_dir),'fingerprint':actual,'original_macl':macl,
@@ -133,7 +137,7 @@ def install(name):
     directory,value,source_dir,source,record,target,transaction_dir = load_plan(name)
     r.require(r.file_digest(source_dir/'acceptance.json') == value['acceptance_sha256'],'Acceptance record changed')
     require_acceptance(r.read_json(source_dir/'acceptance.json'),record)
-    build.source(Path(record['original_app']))
+    build.source(Path(record['original_app']), record.get('source_build') or record.get('isolation',{}).get('originalBuild'))
     def validate(path,expected):
         r.require(tx.contents(path) == expected,'Actual full bundle fingerprint changed')
         native_signature(path,record)

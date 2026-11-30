@@ -1,16 +1,18 @@
 {
   "name": "codex-come-back-later",
-  "version": "0.1.0",
+  "version": "0.2.0-rc.1",
   "private": true,
   "type": "module",
   "license": "MIT",
-  "description": "A persistent amber Come back later marker in the native Codex desktop chat list.",
+  "description": "A per-chat bookmark and local request progress indicator for the native Codex desktop app.",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "test": "node --test test/state.test.mjs test/capture-ordering.test.mjs test/development-bootstrap.test.mjs",
+    "test": "node --test test/state.test.mjs test/capture-ordering.test.mjs test/development-bootstrap.test.mjs test/host-progress.test.mjs test/request-progress.test.mjs test/progress-ui.test.mjs",
     "test:macos": "python3 -m unittest discover -s test -p \"*test.py\" -v",
-    "test:integration": "node --test --test-concurrency=1 test/*.test.mjs"
+    "test:integration:27194": "node --test --test-concurrency=1 test/build27194-*.test.mjs && python3 -m unittest discover -s test -p progress_composer_test.py -k 27194 -v",
+    "test:integration:30866": "node --test --test-concurrency=1 test/bookmark-30866.test.mjs && python3 -m unittest discover -s test -p progress_composer_test.py -k 30866 -v",
+    "test:integration": "npm run test:integration:27194 && npm run test:integration:30866"
   }
 }

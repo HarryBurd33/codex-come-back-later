@@ -13,13 +13,16 @@ import stage_archive as a
 import native_signing as signing
 import native_asar_integrity as integrity
 import macho_signature_payload as macho
+import progress_composer
 
 WORK = r.ROOT/'build/candidates'
 ENTRY = '.vite/build/early-bootstrap.js'
 LAUNCHER = 'Contents/MacOS/MarkerLauncher'
 DISPLAY = 'Codex Marker'
 DEFAULT_ID = 'local.codexmarker.app'
-COMPATIBILITY = r.ROOT/'compatibility/build-27194.json'
+SUPPORTED_BUILDS = ('27194', '30866')
+RUNTIME_FILES = ('state.mjs','browser-store.mjs','runtime.mjs','request-progress.mjs',
+                 'host-progress.mjs','progress-view.mjs','progress-runtime.mjs','progress.css')
 
 
 def paths(label):
@@ -27,14 +30,16 @@ def paths(label):
     return directory,directory/(DISPLAY+'.app')
 
 
-def pins():
-    return r.read_json(COMPATIBILITY)
+def pins(build):
+    r.require(build in SUPPORTED_BUILDS, 'Unsupported original app version')
+    return r.read_json(r.ROOT/'compatibility'/f'build-{build}.json')
 
 
-def source(app):
+def source(app, required_build=None):
     r.canonical(app)
-    expected = pins()
     info = plistlib.loads((app/'Contents/Info.plist').read_bytes())
+    expected = pins(info.get('CFBundleVersion'))
+    r.require(required_build in (None, expected['build']), 'Original build no longer matches this candidate')
     r.require([info.get(k) for k in ('CFBundleIdentifier','CFBundleShortVersionString','CFBundleVersion')] ==
               [expected[k] for k in ('bundle_id','version','build')],'Unsupported original app version')
     r.require(r.file_digest(app/'Contents/Info.plist') == expected['plist_sha256'] and
@@ -47,7 +52,7 @@ def source(app):
     return info
 
 
-def configuration(app, home, identifier):
+def configuration(app, home, identifier, expected):
     r.require(re.fullmatch(r'[a-z][a-z0-9]*(?:\.[a-z0-9-]+){2,}',identifier) and
               not identifier.startswith('com.openai.'),'Use a separate local bundle identifier')
     home = r.canonical(home)
@@ -56,12 +61,21 @@ def configuration(app, home, identifier):
     result = {'purpose':'come-back-later-existing-chat-install','displayName':DISPLAY,'root':str(root),
               'paths':{k:str(root/k) for k in ('appData','userData','sessionData','logs','crashDumps')},
               'sharedCodexHome':str(home),'originalInfo':str(app/'Contents/Info.plist'),
-              'originalBuild':pins()['build'],'originalVersion':pins()['version']}
+              'originalBuild':expected['build'],'originalVersion':expected['version']}
     if root.exists():
         r.require(root.is_dir() and root.stat().st_uid == os.getuid() and root.stat().st_mode & 0o077 == 0,
                   'Existing private state is unsafe')
         receipt = r.canonical(root/'isolation.json')
-        r.require(receipt.is_file() and receipt.read_bytes() == config_bytes(result),
+        r.require(receipt.is_file(), 'Existing private state has no isolation receipt')
+        saved = receipt.read_bytes()
+        if expected['build'] == '30866':
+            # Reuse exactly this profile's old receipt. All ownership, location,
+            # path and identity fields must match, including their serialization.
+            previous = pins('27194')
+            prior = {**result, 'originalBuild':previous['build'], 'originalVersion':previous['version']}
+            if saved == config_bytes(prior):
+                return prior
+        r.require(saved == config_bytes(result),
                   'Existing private state belongs to another configuration; preserve it')
     return result
 
@@ -76,10 +90,18 @@ def bootstrap(config):
     return template.replace('__MARKER_DEV_CONFIG_JSON__',config_bytes(config).decode()).encode()
 
 
-def compile_launcher(config, output, generated_source, *, test=False):
+def compile_launcher(config, output, generated_source, *, original_info=None, test=False):
     template = (r.ROOT/'signing/marker-launcher.m').read_text()
-    r.require(template.count('__MARKER_CONFIG_C_STRING__') == 1,'Launcher template changed')
-    generated_source.write_text(template.replace('__MARKER_CONFIG_C_STRING__',json.dumps(config_bytes(config).decode())))
+    original_build = config['originalBuild'] if original_info is None else original_info['CFBundleVersion']
+    original_version = config['originalVersion'] if original_info is None else original_info['CFBundleShortVersionString']
+    for token, value in (
+        ('__MARKER_CONFIG_C_STRING__', config_bytes(config).decode()),
+        ('__MARKER_ORIGINAL_BUILD__', original_build),
+        ('__MARKER_ORIGINAL_VERSION__', original_version),
+    ):
+        r.require(template.count(token) == 1, 'Launcher template changed')
+        template = template.replace(token,json.dumps(value))
+    generated_source.write_text(template)
     command = ['/usr/bin/clang','-arch','arm64','-mmacosx-version-min=14.0','-fobjc-arc',
                '-framework','AppKit',str(generated_source),'-o',str(output)]
     if test:command.insert(1,'-DMARKER_LAUNCHER_TEST=1')
@@ -87,27 +109,38 @@ def compile_launcher(config, output, generated_source, *, test=False):
 
 
 def overlay(app, config):
-    expected = pins();archive = Asar(app/r.ARCHIVE)
+    expected = pins(plistlib.loads((app/'Contents/Info.plist').read_bytes())['CFBundleVersion'])
+    build = expected['build']
+    archive = Asar(app/r.ARCHIVE)
     index = archive.read('/webview/index.html');app_entry = expected['app_entry']
     r.require(r.digest(index) == expected['index_sha256'] and
               r.digest(archive.read('/'+app_entry)) == expected['app_entry_sha256'],'Renderer entry differs')
     modules = sorted(m for target in expected['targets'] for m in target['modules'])
-    r.require(modules == ['cojq','oprL']+['seW7']*9,'Incomplete patch targets')
+    expected_modules = ['cojq','oprL']+['seW7']*9 if build == '27194' else ['oprL']+['seW7']*6+['uZSj']
+    r.require(modules == expected_modules,'Incomplete patch targets')
     replacements = {}
     for target in expected['targets']:
         data = archive.read('/'+target['path'])
         r.require(r.digest(data) == target['sha256'],'Source chunk differs: '+target['path'])
+        source_text = data.decode()
+        payload = {'source':source_text,'modules':target['modules'],'build':build}
+        if target['path'] == progress_composer.COMPOSER_PATHS[build]:
+            payload['source'] = progress_composer.transform(data,build).decode()
+        if build == '30866':
+            payload.update(path=target['path'], rawSource=source_text)
         result = subprocess.run(['node',str(r.ROOT/'scripts/patch_chunk.mjs')],
-                                input=json.dumps({'source':data.decode(),'modules':target['modules'],'build':'27194'}),
-                                capture_output=True,text=True,check=True,timeout=60)
+                                input=json.dumps(payload),capture_output=True,text=True,timeout=60)
+        r.require(result.returncode == 0, f"Patch failed for {target['path']}: {result.stderr[:700]}")
         replacements[target['path']] = json.loads(result.stdout)['source'].encode()
     app_url = '/'+app_entry.removeprefix('webview/')
     anchor = f'<script type="module" src="{app_url}">'.encode()
     r.require(index.count(anchor) == 1,'Unexpected renderer script')
-    replacements['webview/index.html'] = index.replace(anchor,b'<script type="module" src="/assets/come-back-later/bootstrap.mjs">')
+    r.require(index.count(b'</head>') == 1, 'Unexpected renderer stylesheet insertion point')
+    replacements['webview/index.html'] = index.replace(anchor,b'<script type="module" src="/assets/come-back-later/bootstrap.mjs">').replace(
+        b'</head>', b'<link rel="stylesheet" href="/assets/come-back-later/progress.css"></head>')
     replacements['webview/assets/come-back-later/bootstrap.mjs'] = (
-        'import "./runtime.mjs";\nawait import('+json.dumps(app_url)+');\n').encode()
-    for name in ('state.mjs','browser-store.mjs','runtime.mjs'):
+        'import "./runtime.mjs";\nimport "./progress-runtime.mjs";\nawait import('+json.dumps(app_url)+');\n').encode()
+    for name in RUNTIME_FILES:
         replacements['webview/assets/come-back-later/'+name] = (r.ROOT/'src'/name).read_bytes()
     package = json.loads(archive.read('/package.json'))
     r.require(package['main'] == ENTRY,'Native entry differs')
@@ -142,12 +175,14 @@ def verify_archive(original, output, replacements):
 def prepare(label, app, home, identifier=DEFAULT_ID):
     directory,bundle = paths(label)
     r.require(not directory.exists(),'Existing build needs reconciliation; never overwrite it')
-    original_info = source(app);config = configuration(app,home,identifier)
+    original_info = source(app)
+    source_build = original_info['CFBundleVersion']
+    config = configuration(app,home,identifier,pins(source_build))
     replacements = overlay(app,config);entries = r.tree(app)
     plan = signing.plan(app,identifier)
     WORK.mkdir(parents=True,mode=0o700,exist_ok=True);directory.mkdir(mode=0o700)
     record = {'schema':1,'label':label,'status':'prepare-incomplete','bundle':str(bundle),
-              'original_app':str(app),'identifier':identifier,'isolation':config,
+              'original_app':str(app),'source_build':source_build,'identifier':identifier,'isolation':config,
               'source_fingerprint':r.fingerprint(entries),'signing_plan':plan}
     r.write_json(directory/'manifest.json',record)
     # Keep a verified complete original before constructing the derivative.
@@ -175,7 +210,7 @@ def prepare(label, app, home, identifier=DEFAULT_ID):
     framework['payloads'] = macho.fingerprints(native)
     record['native_integrity_update'] = {'binary':framework['binary'],**change}
     engine = next(item for item in plan if item['object'] == '.');engine['object'] = engine['binary']
-    compile_launcher(config,bundle/LAUNCHER,directory/'launcher.m')
+    compile_launcher(config,bundle/LAUNCHER,directory/'launcher.m',original_info=original_info)
     plan.append({'binary':LAUNCHER,'object':'.','identifier':identifier,'entitlements':{},'omitted':{},
                  'payloads':macho.fingerprints(bundle/LAUNCHER)})
     plan.sort(key=lambda v:(-len(Path(v['object']).parts),v['object']=='.',v['object']))

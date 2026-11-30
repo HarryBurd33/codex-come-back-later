@@ -1,40 +1,29 @@
-# Come back later for Codex
+# Codex Marker
 
-A persistent amber bookmark in the **existing Codex desktop chat list**. Right-click a
-chat and choose **Come back later**. Open it, read it, switch away, rename it or restart:
-the marker stays. Remove it manually or send a successfully accepted prompt to clear it.
-Unread status stays independent.
+Codex Marker adds two features to the macOS desktop app. Right-click a chat and choose **Come back later** to leave an amber bookmark in the sidebar. It stays when you open, switch, rename or restart the chat. Choose **Remove Come back later** to remove it, or send a prompt. The bookmark clears once Codex accepts the prompt, including a queued follow-up.
 
-This is an **unofficial, experimental local modification** for macOS. Build your own
-alongside app from your installed Codex copy, using your own Apple-issued signing
-identity. The original app remains available. No Codex application, signing certificate,
-conversation data or extracted application source is distributed in this repository.
+A compact **request progress bar** appears above the active chat's text box when execution starts. You can keep typing, queue another prompt or stop the request. The bar follows the running turn, shows **Waiting for approval** or **Waiting for you** when needed, and briefly shows **100% · Complete** on success. Cancellation and failure clear it. The idle composer has no bar.
 
-## Compatibility
+## Reading the bar
 
-| Requirement | Supported |
+The fill matches the displayed percentage. **Estimated** means a share of expected active time derived from comparable successful work in this chat. The estimate can change when tools or plan state change. A time range can appear by itself, including when the host starts streaming the final answer. **Estimating…** means there is too little evidence for either value. An expired range disappears. Neither pinned host exposes an authoritative whole-request percentage or ETA.
+
+Estimation runs locally. The bookmark uses a private IndexedDB store. Whole-turn duration samples live in renderer memory. Final-answer timing can also use metadata already loaded for this chat. The indicator makes no model calls and stores no conversation content. [Estimation and verification details](docs/VERIFICATION.md)
+
+## Compatible packages
+
+| Official macOS package | Evidence |
 | --- | --- |
-| Original Codex version | **26.1111.21308, build 27194**, exact pinned package bytes |
-| Platform | Apple Silicon, macOS 14 or later |
-| Build tools | Python 3.11+, Node.js 22+, Xcode Command Line Tools |
-| Signing | Valid Apple Development or other eligible Apple-issued code-signing identity in your Keychain |
+| 26.1111.21308, build **27194** | Pinned source. Earlier bookmark release also tested in the native alongside app. |
+| 26.1120.50957, build **30866** | Signed candidate opened on the build Mac with existing chats and bookmarks. Live request-progress acceptance is pending. |
 
-Other builds are refused until a compatibility port is reviewed. Updating the original
-Codex app also stops this modified app from launching until its version guard is reviewed.
-The modified app's updater is disabled; the original app's updater is unchanged.
+Progress acceptance in the installed app is pending for both pins. The builder checks the exact original package bytes. After an original-app update, the launcher requires a candidate prepared for that version. This unofficial project distributes the modification source. Each builder supplies their own installed app and Apple-issued signing identity.
 
-Personal signing omits OpenAI-only Keychain, push and app-group entitlements. Fresh sign-in
-may be required; notifications, Computer Use or other vendor integrations may be unavailable.
-Gatekeeper distribution assessment rejected the development build tested here, while
-normal human launches worked. **If macOS blocks your build, stop and use the original app.**
-The workflow does not change security settings, remove quarantine, disable signature
-validation or export private keys.
+You need Apple Silicon, macOS 14 or later, Python 3.11+, Node.js 22+, Xcode Command Line Tools and several GB of free disk space. Personal signing omits vendor-only Keychain, push and app-group entitlements. Sign-in or vendor integrations may differ. The previously tested development build opened normally and failed Gatekeeper's distribution assessment. If macOS blocks launch, use the original app.
 
-## Build and install alongside
+## Build and try the alongside app
 
-Clone this repository and run commands from its directory. No npm dependencies are needed.
-Use the actual absolute path to your original app; the tested package was named
-`ChatGPT.app` on disk even though its interface is Codex.
+Run these commands in this checkout. Supply the absolute path to the original app, which may be named `ChatGPT.app` on disk. The build takes several minutes and creates a verified original backup and a candidate under `build/candidates/my-build/`.
 
 ```sh
 python3 scripts/marker.py inspect --app /Applications/ChatGPT.app
@@ -43,107 +32,48 @@ python3 scripts/marker.py prepare my-build --app /Applications/ChatGPT.app
 python3 scripts/marker.py sign my-build --identity YOUR_40_CHARACTER_IDENTITY_SHA1
 ```
 
-Preparation creates a complete verified original backup and a separate candidate under
-`build/candidates/my-build/`. Allow several minutes and several GB of free disk space.
-It never writes to the original app or reads chat contents. Signing uses the existing
-Keychain identity. It does not create certificates or change trust settings.
+The default chat home is `~/.codex`. The default private UI profile, including bookmarks, is `~/Library/Application Support/local.codexmarker.app`. Choose another chat home with `prepare ... --codex-home /absolute/path`. A custom `--bundle-id` selects the corresponding UI profile.
 
-The default chat home is `~/.codex`. If yours differs, supply its absolute path with
-`prepare ... --codex-home /absolute/path`. Browser/UI and marker state remain separate at
-`~/Library/Application Support/local.codexmarker.app`. A custom `--bundle-id` also chooses
-the private state directory; it must be distinct from OpenAI's bundle identities.
+**Upgrading an existing installation?** Use a separate checkout for the new build. Prepare it with the **same bundle ID and chat home** as the existing installation to retain its profile and bookmarks. Quit the old alongside app before opening the candidate. Keep the old checkout, candidate and install plan for recovery.
 
-Open `build/candidates/my-build/Codex Marker.app` **normally through Finder**. Verify:
+Open `build/candidates/my-build/Codex Marker.app` normally in Finder. Check that your chats appear, then complete these checks before recording acceptance.
 
-1. It opens, shows your existing chats, and supports the native marker and manual removal.
-2. Accepted direct and queued prompts clear their chat's marker. Drafts and an assistant
-   response finishing retain it.
-3. Quit and reopen normally: the marker remains. Check light/dark appearance and keyboard
-   selection of the menu toggle.
+1. Mark a chat, open it and type a draft. Verify the bookmark stays. Check manual removal, restart retention, keyboard activation and both themes.
+2. Mark a chat and send a multi-step request. Verify acceptance clears the bookmark and execution shows the bar above the editor. Keep typing, switch to a second chat, then return. Verify the draft, focus and progress belong to the expected chat.
+3. Mark the running chat again. Let the response finish and verify the bookmark stays, **100% · Complete** appears briefly, and the idle bar clears. On another run, queue a follow-up. Its acceptance clears the bookmark while the current turn keeps its bar until the follow-up starts.
+4. Observe several updates on a multi-step request. Record one displayed ETA range, its timestamp and the completion time. Report whether the actual remaining time fell in range. If only **Estimating…** appeared, record that and leave numeric ETA acceptance pending.
 
-Only after these checks pass and the development limitations above are acceptable:
+After those native checks pass, record the result, quit the candidate and install it. The acceptance command records your human attestation. Choose a fresh installation label for each plan.
 
 ```sh
 python3 scripts/marker.py accept my-build --native-checks-passed
-```
-
-This records **your human attestation**, not an automated native verification result.
-Quit only the modified app before proceeding. The original can remain open.
-
-```sh
 python3 scripts/marker.py plan my-install my-build --target "/Applications/Codex Marker.app"
 python3 scripts/marker.py install my-install
 ```
 
-The target must be absent. Installation verifies a staged copy, then uses an exclusive
-rename that cannot overwrite another app. It refuses running app/updater jobs, changed
-files, stale acceptance, an updated original, or uncertain prior operations. It never
-launches or quits Codex. Open the installed icon normally and confirm your chats and marker.
+The target must be absent. For an upgrade, **first run the old plan's disable command from its original checkout** to move the verified old installation out of the target. Use an existing user-owned Applications directory for the new target if needed. Open the installed icon and confirm the same chats and bookmarks appear.
 
-If your Applications directory is not writable, select an existing user-owned Applications
-directory with `--target`. Keep the exact checkout used to make each active plan, along
-with its build records and backup. Use that checkout for retries and removal. Plans bind
-the tool hashes of their checkout. Use a separate fresh checkout for upgraded builds and
-new plans.
-Do not use a new label to bypass an uncertain or failed transaction; preserve it for review.
+## Disable or roll back
 
-## Disable or remove
-
-Quit the modified app and run:
+Quit the modified app. From the checkout that owns its installation plan, run the command below with that plan's label.
 
 ```sh
 python3 scripts/marker.py disable my-install
 ```
 
-This recoverably moves only the verified modified app into the installation transaction's
-`removed.app` folder. It preserves the original app, chats, sign-in data and private marker
-state. The installation plan becomes retired and cannot replay itself. Reinstallation
-uses a fresh reviewed plan. Removal remains available after the original updates.
+The installer moves the verified app into the transaction's `removed.app` and retires that plan. You can open the official app immediately. The chat home and private UI profile are preserved. To reinstall an earlier **still-compatible** candidate, use its original checkout and a fresh plan after satisfying its acceptance requirements. The launcher checks the installed official version, so a 27194 candidate cannot run against an updated 30866 original. Preserve an interrupted plan, journal and staged bundle for recovery.
 
-## How it works
-
-The marker stores only account/host/chat keys and a fresh generation per marking in its
-private IndexedDB. It makes no model calls. Explicit composer actions capture a private
-in-memory ticket. Only an accepted send or server-confirmed queue receipt clears that
-ticket's generation in the same chat. Drafts, automation and old receipts cannot clear a
-newer generation. Storage errors retain the marker rather than falsely showing it cleared.
-
-The version-pinned patch inserts the toggle and bookmark into the native row renderer,
-then connects explicit user submissions to their acceptance results. Packaging regenerates
-ASAR metadata and its active native integrity digest; validation remains enabled. The
-native loading closure is signed with the builder's identity. The alongside launcher
-selects the intended chat home and its separate UI profile before the engine starts.
-
-## Tests and evidence
+## Tests
 
 ```sh
 npm test
 npm run test:macos
-```
-
-These cover the original marker runtime, bootstrap, launcher, archive integrity and
-transaction recovery using owned fixtures. The native launcher tests execute only an
-inert test engine. They do not launch Codex.
-
-For the supported local Codex build, generate ignored application-factory fixtures and
-run the integration tests:
-
-```sh
 python3 scripts/local_fixtures.py --app /Applications/ChatGPT.app
-npm run test:integration
+npm run test:integration:30866
 ```
 
-Generated fixtures stay under ignored `build/`; do not upload them. See
-[verification details](docs/VERIFICATION.md) and [contributing](CONTRIBUTING.md).
-
-The original implementation was human-tested with native menu/amber row placement,
-direct/queued clearing, draft/assistant retention, rename/move/restart, unread coexistence,
-both themes, tooltip and keyboard use. An alongside installation using existing chats and
-live recoverable removal/reinstallation also passed. Less common failed-send, automated,
-late-receipt, account/host and alternative-composer cases have offline coverage, with
-incomplete native observations. Other machines and newer Codex builds have not been verified.
+Use `test:integration:27194` for a 27194 original. With both fixture sets available, `npm run test:integration` runs both groups. Generated source fixtures and candidates stay in ignored `build/`. Check the test output for skipped source probes. [Verification scope](docs/VERIFICATION.md) · [Contributing](CONTRIBUTING.md)
 
 ## License
 
-[MIT](LICENSE) for this project's original code. Codex and its application assets are
-not included. This project is not affiliated with or endorsed by OpenAI.
+[MIT](LICENSE) covers the project's original code. Codex and its application assets belong to their respective owners. This project is independent of OpenAI.
