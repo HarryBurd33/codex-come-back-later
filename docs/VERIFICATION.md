@@ -46,7 +46,9 @@ The earlier **27194 bookmark release** passed human checks for normal launch and
 
 **Build 30866 opened normally on the build Mac.** The candidate passed the 38-object signature check. All eight packaged runtime files matched the reviewed source. The native window showed existing chats, a saved amber bookmark and an idle composer. Gatekeeper's distribution assessment rejected the locally signed app.
 
-**Native progress during a request is pending verification.** The UI reader timed out after selecting a working chat. Placement during typing, switching chats, wait/resume, completion and an actual ETA comparison still need in-app observation. Same-host local Codex chats have a verified source integration. A forwarded chat whose manager and conversation host differ can suppress the indicator. [Candidate checks and installation](../README.md#build-and-try-the-alongside-app)
+**A user verified the indicator on a real request in the 30866 candidate.** In a new local chat the bar appeared above the text box, showed **Estimating…** while Codex worked and cleared when the response finished. The user opened a new chat because their other request was running in a different app window. This check did not establish the duration of the completion flash or the accuracy of a numeric ETA.
+
+Remaining live checks include seeing a numeric estimate, timing its error on a multi-step request, editing a draft and switching away and back during execution, and observing wait/resume. A forwarded chat whose manager and conversation host differ can suppress the indicator. [Candidate checks and installation](../README.md#build-and-try-the-alongside-app)
 
 ## Signing and recovery
 

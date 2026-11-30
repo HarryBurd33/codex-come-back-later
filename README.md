@@ -15,9 +15,9 @@ Estimation runs locally. The bookmark uses a private IndexedDB store. Whole-turn
 | Official macOS package | Evidence |
 | --- | --- |
 | 26.1111.21308, build **27194** | Pinned source. Earlier bookmark release also tested in the native alongside app. |
-| 26.1120.50957, build **30866** | Signed candidate opened on the build Mac with existing chats and bookmarks. Live request-progress acceptance is pending. |
+| 26.1120.50957, build **30866** | Signed candidate opened with existing chats and bookmarks. In a new local chat, the user saw **Estimating…** during a real request and saw the bar clear on completion. |
 
-Progress acceptance in the installed app is pending for both pins. The builder checks the exact original package bytes. After an original-app update, the launcher requires a candidate prepared for that version. This unofficial project distributes the modification source. Each builder supplies their own installed app and Apple-issued signing identity.
+A live numeric percentage and ETA comparison are still pending. The builder checks the exact original package bytes. After an original-app update, the launcher requires a candidate prepared for that version. This unofficial project distributes the modification source. Each builder supplies their own installed app and Apple-issued signing identity.
 
 You need Apple Silicon, macOS 14 or later, Python 3.11+, Node.js 22+, Xcode Command Line Tools and several GB of free disk space. Personal signing omits vendor-only Keychain, push and app-group entitlements. Sign-in or vendor integrations may differ. The previously tested development build opened normally and failed Gatekeeper's distribution assessment. If macOS blocks launch, use the original app.
 
