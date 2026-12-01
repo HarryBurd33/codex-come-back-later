@@ -46,9 +46,13 @@ The earlier **27194 bookmark release** passed human checks for normal launch and
 
 **Build 30866 opened normally on the build Mac.** The candidate passed the 38-object signature check. All eight packaged runtime files matched the reviewed source. The native window showed existing chats, a saved amber bookmark and an idle composer. Gatekeeper's distribution assessment rejected the locally signed app.
 
-**A user verified the indicator on a real request in the 30866 candidate.** In a new local chat the bar appeared above the text box, showed **Estimating…** while Codex worked and cleared when the response finished. The user opened a new chat because their other request was running in a different app window. This check did not establish the duration of the completion flash or the accuracy of a numeric ETA.
+**The indicator appeared above the native composer in build 30866.** In a new local chat the user saw **Estimating…** while Codex worked and saw the bar clear when the response finished.
 
-Remaining live checks include seeing a numeric estimate, timing its error on a multi-step request, editing a draft and switching away and back during execution, and observing wait/resume. A forwarded chat whose manager and conversation host differ can suppress the indicator. [Candidate checks and installation](../README.md#build-and-try-the-alongside-app)
+**The signed build 30866 candidate displayed a numeric estimate during a live request.** Eight successful requests in one editable local chat each ran one 15-second local command. During the ninth request the bar showed **Estimated 12% · about 15–25 sec left** 2.98 seconds after observation began. It later showed **Estimated 33% · about 10–20 sec left**, then **100% · Complete** at 19.27 seconds. Observation placed the remaining time from the first estimate at **15.85–16.29 seconds**, within the displayed range.
+
+**The alongside upgrade installed signed build 30866.** All seven files in the closed bookmark store matched byte for byte before and after installation. The installed app opened normally to a usable new-chat window, and the original profile receipt still matched after launch. Visual readback of individual sidebar bookmarks remains pending.
+
+Remaining live checks include timing a multi-step request, editing a draft and switching away and back during execution, and observing wait and resume. A forwarded chat whose manager and conversation host differ can suppress the indicator. [Candidate checks and installation](../README.md#build-and-try-the-alongside-app)
 
 ## Signing and recovery
 

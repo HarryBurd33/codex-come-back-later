@@ -15,9 +15,9 @@ Estimation runs locally. The bookmark uses a private IndexedDB store. Whole-turn
 | Official macOS package | Evidence |
 | --- | --- |
 | 26.1111.21308, build **27194** | Pinned source. Earlier bookmark release also tested in the native alongside app. |
-| 26.1120.50957, build **30866** | Signed candidate opened with existing chats and bookmarks. In a new local chat, the user saw **Estimating…** during a real request and saw the bar clear on completion. |
+| 26.1120.50957, build **30866** | A live request in the signed candidate showed **Estimated 12% · about 15–25 sec left** and finished about **16 seconds** after that estimate. The alongside upgrade preserved the closed bookmark store byte for byte. The installed app opened normally. |
 
-A live numeric percentage and ETA comparison are still pending. The builder checks the exact original package bytes. After an original-app update, the launcher requires a candidate prepared for that version. This unofficial project distributes the modification source. Each builder supplies their own installed app and Apple-issued signing identity.
+The live timing check used comparable single-command requests. Multi-step timing remains pending. The builder checks the exact original package bytes. After an original-app update, the launcher requires a candidate prepared for that version. This unofficial project distributes the modification source. Each builder supplies their own installed app and Apple-issued signing identity.
 
 You need Apple Silicon, macOS 14 or later, Python 3.11+, Node.js 22+, Xcode Command Line Tools and several GB of free disk space. Personal signing omits vendor-only Keychain, push and app-group entitlements. Sign-in or vendor integrations may differ. The previously tested development build opened normally and failed Gatekeeper's distribution assessment. If macOS blocks launch, use the original app.
 
@@ -37,6 +37,8 @@ The default chat home is `~/.codex`. The default private UI profile, including b
 **Upgrading an existing installation?** Use a separate checkout for the new build. Prepare it with the **same bundle ID and chat home** as the existing installation to retain its profile and bookmarks. Quit the old alongside app before opening the candidate. Keep the old checkout, candidate and install plan for recovery.
 
 Open `build/candidates/my-build/Codex Marker.app` normally in Finder. Check that your chats appear, then complete these checks before recording acceptance.
+
+If **This is open in another app** replaces the composer, start a new chat in Marker or close the chat in its owning window and choose **Retry**.
 
 1. Mark a chat, open it and type a draft. Verify the bookmark stays. Check manual removal, restart retention, keyboard activation and both themes.
 2. Mark a chat and send a multi-step request. Verify acceptance clears the bookmark and execution shows the bar above the editor. Keep typing, switch to a second chat, then return. Verify the draft, focus and progress belong to the expected chat.
