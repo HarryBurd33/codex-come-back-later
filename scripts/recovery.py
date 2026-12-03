@@ -5,6 +5,12 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]
 WORK=ROOT/'build/locks'
 ARCHIVE='Contents/Resources/app.asar'
+WEBVIEW_ARCHIVE='Contents/Resources/webview.asar'
+
+
+def archive_paths(build):
+    """The main archive is first. The renderer resides in the last archive."""
+    return (ARCHIVE, WEBVIEW_ARCHIVE) if build == '33106' else (ARCHIVE,)
 
 
 def require(condition, message):
@@ -113,8 +119,10 @@ def copy_bundle(source, destination, entries):
     canonical(destination)
     require(not destination.exists(), f'Destination already exists: {destination}')
     storage(entries, destination.parent)
-    output('/usr/bin/ditto', '--rsrc', '--extattr', '--acl', '--qtn',
-           str(source), str(destination))
+    # macOS archive mode preserves each file's own group even when its
+    # directory has a different group. Read back both complete inventories:
+    # cp can return success when ownership cannot be preserved.
+    output('/bin/cp', '-a', str(source), str(destination))
     require(tree(destination) == entries and tree(source) == entries,
             'Metadata/content mismatch or source changed during copy')
 

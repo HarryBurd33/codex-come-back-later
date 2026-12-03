@@ -49,13 +49,15 @@ class LauncherTest(unittest.TestCase):
         self.assertEqual(self.run_launcher().returncode,0)
         receipt = self.state/'isolation.json'
         old_receipt = receipt.read_bytes()
-        current = {'CFBundleVersion':'30866','CFBundleShortVersionString':'26.1120.50957'}
-        a.compile_launcher(self.config,self.launcher,self.root/'launcher.m',original_info=current,test=True)
-        self.assertNotEqual(self.run_launcher().returncode,0)
-        self.info.write_bytes(plistlib.dumps(current))
-        result = self.run_launcher()
-        self.assertEqual(result.returncode,0,result.stderr)
-        self.assertEqual(receipt.read_bytes(),old_receipt)
+        for build in ('30866','33106'):
+            pins = a.pins(build)
+            current = {'CFBundleVersion':build,'CFBundleShortVersionString':pins['version']}
+            a.compile_launcher(self.config,self.launcher,self.root/'launcher.m',original_info=current,test=True)
+            self.assertNotEqual(self.run_launcher().returncode,0)
+            self.info.write_bytes(plistlib.dumps(current))
+            result = self.run_launcher()
+            self.assertEqual(result.returncode,0,result.stderr)
+            self.assertEqual(receipt.read_bytes(),old_receipt)
 
     def test_changed_or_symlinked_receipt_is_not_overwritten(self):
         self.assertEqual(self.run_launcher().returncode,0)

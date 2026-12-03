@@ -2,6 +2,8 @@
 
 The compatibility manifests pin the official Apple Silicon packages for **26.1111.21308 (27194)** and **26.1120.50957 (30866)**. The official 30866 signature was checked. The repository contains the integration code, pins and authored tests. Locally generated native factories and app bundles stay in ignored build directories.
 
+Build **33106** (26.1123.101703) ships the interface in a separate `webview.asar`. Both official archives, their header digests, the renderer entry, the sidebar, the composer and the four submission handlers are pinned. The local build checks both staged archives and their integrity records. Source-based tests cover explicit and queued submission, other accounts and threads, and progress placement with the existing editor controls.
+
 ## Evidence behind the indicator
 
 | Display | Evidence and limits |
@@ -41,6 +43,8 @@ npm run test:integration:30866
 Use `npm run test:integration:27194` with 27194 fixtures. The combined `npm run test:integration` expects both sets. Source probes run against packaged code with inert dependencies.
 
 ## Native observations
+
+**Build 33106 opened from Applications on macOS 27.2.1 (Apple Silicon).** The signed candidate passed the 38-object check. As with build 30866, Gatekeeper rejected it for distribution; normal local launch succeeded. Seven files in the closed bookmark store and its isolation receipt matched across the installation. On a chat in the usual sidebar, the menu changed from **Come back later** to **Remove Come back later** and back when toggled. A new local chat had an editable composer. During a live test, that chat displayed the **Request progress** indicator with the value **Estimating…** beside the native Stop control. It reached **100% · Complete** and cleared when the composer returned to idle. The amber bookmark was also visible beside the test chat title in the sidebar. The temporary mark was removed after verification.
 
 The earlier **27194 bookmark release** passed human checks for normal launch and sign-in, the native menu and amber bookmark, retaining markers while opening, drafting, switching and finishing an answer, manual removal, clearing on an accepted direct or queued prompt, rename/move/restart, independent chats, unread status, keyboard access and both themes. The installed alongside app also passed recoverable removal and fresh-plan reinstallation. Alternative composer paths, account transitions and failed submissions have offline coverage with incomplete native observations.
 
