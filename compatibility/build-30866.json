@@ -1,0 +1,70 @@
+{
+  "version": "26.1120.50957",
+  "build": "30866",
+  "bundle_id": "com.openai.codex",
+  "vendor_team": "2DC432GLL2",
+  "archive_sha256": "c6488597167abbbeff5a2422cdbe63f7466143b9770a224c9bc6ac2168631f13",
+  "header_sha256": "a6ea716361ce98e0bfb63935d614d6f1f5fcc1ebba5ad5afc17a9cc6e46cb24b",
+  "plist_sha256": "8646d988413619c9f86f9a96e061c06586901988e385a873e8408acd9a6e6b84",
+  "index_sha256": "495e0cb67573f869a8d8c6888fb8cba78b4cc5184b332c2eee24dcc9fe69d436",
+  "app_entry": "webview/assets/348410.f0081c7d18.js",
+  "app_entry_sha256": "1d4d77d53cb4de33b1053b229204adabd4e0ba75d23459d885c00fa14915bcad",
+  "targets": [
+    {
+      "path": "webview/assets/async/364303.2eba5f3e06.js",
+      "sha256": "a63b2f7e5ce0ce2b5abc00c4076856461d21dadd1005b8318e9d40d41582bcc1",
+      "modules": [
+        "oprL"
+      ]
+    },
+    {
+      "path": "webview/assets/async/993845.87872ed7a7.js",
+      "sha256": "134ea1399523d400a2c98f89fbcb4318d954a71228820b3ef23a1d041d0d580f",
+      "modules": [
+        "uZSj"
+      ]
+    },
+    {
+      "path": "webview/assets/async/102734.cdd4b920b9.js",
+      "sha256": "6071f9ed4b8342cce9704ab7a98b4b58583016a7ec633911858d0a5517a23c22",
+      "modules": [
+        "seW7"
+      ]
+    },
+    {
+      "path": "webview/assets/async/107404.cb6ebe503e.js",
+      "sha256": "93c548a857731b1a8cedda503157dc11d6583010e53bd342d943020b2c6c86f0",
+      "modules": [
+        "seW7"
+      ]
+    },
+    {
+      "path": "webview/assets/async/19480.72f0c059f0.js",
+      "sha256": "6ef6e7713f88e37d9e5765d7d7596e3b9bb43a57c2ce75981eed698c24bad9e6",
+      "modules": [
+        "seW7"
+      ]
+    },
+    {
+      "path": "webview/assets/async/622807.51a3311a42.js",
+      "sha256": "4312425175f455237ad06211517044271cb9a8ac3707c5466a2463200b9ca239",
+      "modules": [
+        "seW7"
+      ]
+    },
+    {
+      "path": "webview/assets/async/702506.cf9f68e0a8.js",
+      "sha256": "f6c805999d4a5fcead92ef2d6314d4c4785f3bd4fbf961ae861b2b6287f1aad6",
+      "modules": [
+        "seW7"
+      ]
+    },
+    {
+      "path": "webview/assets/async/818947.5d0f4d75a3.js",
+      "sha256": "a09797311cf3418d4bc22d8b12596373b0a0662f21b97010b04e42d3b615c7f0",
+      "modules": [
+        "seW7"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,58 @@
+{
+  "version": "26.1123.101703",
+  "build": "33106",
+  "bundle_id": "com.openai.codex",
+  "vendor_team": "2DC432GLL2",
+  "archive_sha256": "8d05f03fdb181ba648e84dd6f28f8d4dd6a36f6bf6a9d250ec9cd9630c70718b",
+  "header_sha256": "d3c112b07bb17cc80a38a7d5891a15ae28817042153b6d63bde9defaa806b697",
+  "webview_archive_sha256": "5609ffc31be92c3fea3193bec625386595bdb74b84c48916c096d6ebe191c578",
+  "webview_header_sha256": "78f8aafea752a7f565ccf5e9eb66d175b312a417f43830fe30ad037316e2a080",
+  "plist_sha256": "69e1a04bcda2f398a3422359c4d96b3e1c45a36ff713e3d964b6e0b161e15a61",
+  "index_sha256": "cb51e336d8fffddee74294a8b0908cfd54cc6cc8c7d99ff5c5ba6942be16dcbb",
+  "app_entry": "webview/assets/348410.edd33fd3e8.js",
+  "app_entry_sha256": "fd20e67b041f0a6048f24297fbd256169274876e8c991df6b4c1bc1d6f637610",
+  "targets": [
+    {
+      "path": "webview/assets/async/364303.1a9ff4b434.js",
+      "sha256": "b6c866e5a0ab60a7d925d5422b54238c7f70f589ab813533e14282fcd4b4cf70",
+      "modules": [
+        "oprL"
+      ]
+    },
+    {
+      "path": "webview/assets/async/852088.3d517e9177.js",
+      "sha256": "0f748f0ba8610aecfdee74c941c49227e1844dcb41649bca23f3323c4659ae3c",
+      "modules": [
+        "YxQ8"
+      ]
+    },
+    {
+      "path": "webview/assets/async/298629.f334e22e71.js",
+      "sha256": "7d936af75e1831294052b6f4fffe3488412f8c2a88f3f27684ad6e78f043c052",
+      "modules": [
+        "seW7"
+      ]
+    },
+    {
+      "path": "webview/assets/async/406484.84bfbb5f43.js",
+      "sha256": "0678d93b9abded1c28fc2ff2d343c6253cf7be58c9cdffb0127d8537ba41d5dc",
+      "modules": [
+        "seW7"
+      ]
+    },
+    {
+      "path": "webview/assets/async/645596.0aa69a3007.js",
+      "sha256": "6841809fdd5bd71f73df31503f01f13b49e687331ffbc74b302608e9ca2337e0",
+      "modules": [
+        "seW7"
+      ]
+    },
+    {
+      "path": "webview/assets/async/746449.382a38516c.js",
+      "sha256": "446bd10e4fa91977249245202300ea90cafde047fe1665b2c923969d09154f87",
+      "modules": [
+        "seW7"
+      ]
+    }
+  ]
+}

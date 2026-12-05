@@ -1,0 +1,48 @@
+.cm-request-progress {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  padding: 4px 2px 7px;
+  color: inherit;
+  pointer-events: none;
+  text-align: start;
+}
+.cm-request-progress-label {
+  display: block;
+  margin-block-end: 4px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.cm-request-progress-track {
+  height: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, currentColor 16%, transparent);
+  border-radius: 99px;
+}
+.cm-request-progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+  opacity: .75;
+}
+.cm-request-progress-fill[data-indeterminate] {
+  width: 32%;
+  animation: cm-request-scan 1.9s ease-in-out infinite alternate;
+}
+.cm-request-progress-fill[data-paused] {
+  animation-play-state: paused;
+}
+@keyframes cm-request-scan {
+  from { transform: translateX(0); }
+  to { transform: translateX(212%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-request-progress-fill[data-indeterminate] { animation: none; }
+}
+@media (forced-colors: active) {
+  .cm-request-progress-track { background: Canvas; outline: 1px solid CanvasText; }
+  .cm-request-progress-fill { background: Highlight; forced-color-adjust: none; }
+}
