@@ -97,9 +97,8 @@ function Get-FileHash { throw "The collector must work without this optional cmd
 $Error.Clear()
 $plain = Get-PlainFile $env:MARKER_APP "app/resources/placeholder.bin"
 $record = Get-Artifact $env:MARKER_APP "app/resources/placeholder.bin" @()
-$problem = if ($Error.Count) { @($Error[0].Exception.GetType().Name, $Error[0].InvocationInfo.ScriptLineNumber, $Error[0].FullyQualifiedErrorId) }
 @{ found = [IO.File]::Exists($plain); state = $record.state; bytes = $record.bytes
-   sha = $record.sha256; problem = $problem } | ConvertTo-Json -Compress
+   sha = $record.sha256; errors = $Error.Count } | ConvertTo-Json -Compress
 """
         env = dict(os.environ, MARKER_COLLECTOR=str(ROOT / "windows/Collect-MarkerCompatibility.ps1"),
                    MARKER_APP=str(self.root))
@@ -108,7 +107,7 @@ $problem = if ($Error.Count) { @($Error[0].Exception.GetType().Name, $Error[0].I
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(json.loads(result.stdout),
                          {"found": True, "state": "read", "bytes": len(data),
-                          "sha": sha(data), "problem": None})
+                          "sha": sha(data), "errors": 0})
 
     def test_split_archive_hashes_and_exact_match(self):
         write_archive(self.resources / "app.asar", {"package.json": b"{}"})

@@ -1,5 +1,7 @@
 # Check your Windows installation
 
+Use Windows PowerShell 5.1 or PowerShell 7. Earlier kits could report readable files as unavailable when the host failed to load `Get-FileHash`. This collector streams each file through .NET SHA-256 directly. If you saw missing files with the older kit, use a fresh report name when checking again. Keep the original report for comparison.
+
 Extract the whole Codex Marker Windows compatibility ZIP. In the extracted folder containing the `windows` and `compatibility` folders, open **Windows PowerShell** as your ordinary user and run this command.
 
 ```powershell
