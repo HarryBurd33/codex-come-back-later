@@ -10,6 +10,18 @@ The fill matches the displayed percentage. **Estimated** means a share of expect
 
 Estimation runs locally. The bookmark uses a private IndexedDB store. Whole-turn duration samples live in renderer memory. Final-answer timing can also use metadata already loaded for this chat. The indicator makes no model calls and stores no conversation content. [Estimation and verification details](docs/VERIFICATION.md)
 
+## Check versions after an update
+
+Run `python3 -B check_versions.py` in this checkout. It reads version metadata from the default Mac applications and prints a short local report. Give `--app "/path/to/ChatGPT.app"` and `--marker "/path/to/Codex Marker.app"` if the folders differ. Use `--original-only` before a first install.
+
+| Exit status | What to do |
+| --- | --- |
+| 0 | The selected version fields match the build list. Continue with `inspect` below to verify the actual original package. |
+| 1 | At least one version is unlisted, conflicts with the expected version or differs between the two apps. Keep the existing files and recovery checkout intact. A newer original requires an independently reviewed port. |
+| 2 | Check the selected paths, application identities and the checkout. Required metadata was missing or could not be interpreted. |
+
+Two unlisted versions can be identical. A true `same_version` alone does not establish support. This check reads no conversations and leaves app files, bookmarks and installation records untouched. Only normal package inspection and native acceptance can verify a candidate.
+
 ## Compatible packages
 
 | Official macOS package | Evidence |
