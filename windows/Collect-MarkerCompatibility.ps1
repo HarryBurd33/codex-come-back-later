@@ -13,6 +13,17 @@ function Get-HexDigest([byte[]]$Bytes) {
     finally { $algorithm.Dispose() }
 }
 
+function Get-StreamDigest([string]$Path) {
+    # Some Windows PowerShell sessions cannot load Get-FileHash. Use the same
+    # .NET SHA256 implementation as the byte-array path and bound memory use.
+    $stream = [IO.File]::OpenRead($Path)
+    try {
+        $algorithm = [Security.Cryptography.SHA256]::Create()
+        try { return [BitConverter]::ToString($algorithm.ComputeHash($stream)).Replace('-', '').ToLowerInvariant() }
+        finally { $algorithm.Dispose() }
+    } finally { $stream.Dispose() }
+}
+
 # The WCF JSON reader preserves case-sensitive ASAR keys on Windows PowerShell 5.1 as well as PowerShell 7.
 function Get-JsonMember($Element, [string]$Key) {
     if ($null -eq $Element) { return }
@@ -132,7 +143,7 @@ function Get-Artifact([string]$Root, [string]$Relative, $Profiles) {
     try {
         $path = Get-PlainFile $Root $Relative
         $record.bytes = [IO.FileInfo]::new($path).Length
-        $record.sha256 = (Get-FileHash -LiteralPath $path -Algorithm SHA256 -ErrorAction Stop).Hash.ToLowerInvariant()
+        $record.sha256 = Get-StreamDigest $path
         $record.state = 'read'
         if ($Relative.EndsWith('.asar')) {
             try { $record.asar = Get-RendererEvidence $path $Profiles }

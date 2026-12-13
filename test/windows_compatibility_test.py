@@ -89,10 +89,11 @@ Get-MarkerReport $exe $profiles | ConvertTo-Json -Depth 12 -Compress
 
     def test_plain_resource_is_read_and_hashed(self):
         # Isolate the first failing stage without printing any local paths or file contents.
-        data = b"inert test resource"
+        data = bytes(range(256)) * 521
         (self.resources / "placeholder.bin").write_bytes(data)
         command = r"""
 . $env:MARKER_COLLECTOR
+function Get-FileHash { throw "The collector must work without this optional cmdlet." }
 $Error.Clear()
 $plain = Get-PlainFile $env:MARKER_APP "app/resources/placeholder.bin"
 $record = Get-Artifact $env:MARKER_APP "app/resources/placeholder.bin" @()
