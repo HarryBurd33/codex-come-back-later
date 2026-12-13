@@ -6,9 +6,21 @@ A compact **request progress bar** appears above the active chat's text box when
 
 ## Reading the bar
 
-The fill matches the displayed percentage. **Estimated** means a share of expected active time derived from comparable successful work in this chat. The estimate can change when tools or plan state change. A time range can appear by itself, including when the host starts streaming the final answer. **Estimating…** means there is too little evidence for either value. An expired range disappears. Neither pinned host exposes an authoritative whole-request percentage or ETA.
+The fill matches the displayed percentage. **Estimated** means a share of expected active time derived from comparable successful work in this chat. The estimate can change when tools or plan state change. A time range can appear by itself, including when the host starts streaming the final answer. **Estimating…** means there is too little evidence for either value. An expired range disappears. The pinned hosts do not expose an authoritative whole-request percentage or ETA.
 
 Estimation runs locally. The bookmark uses a private IndexedDB store. Whole-turn duration samples live in renderer memory. Final-answer timing can also use metadata already loaded for this chat. The indicator makes no model calls and stores no conversation content. [Estimation and verification details](docs/VERIFICATION.md)
+
+## Check versions after an update
+
+Run `python3 -B check_versions.py` in this checkout. It reads version metadata from the default Mac applications and prints a short local report. Give `--app "/path/to/ChatGPT.app"` and `--marker "/path/to/Codex Marker.app"` if the folders differ. Use `--original-only` before a first install.
+
+| Exit status | What to do |
+| --- | --- |
+| 0 | The selected version fields match the build list. Continue with `inspect` below to verify the actual original package. |
+| 1 | At least one version is unlisted, conflicts with the expected version or differs between the two apps. Keep the existing files and recovery checkout intact. A newer original requires an independently reviewed port. |
+| 2 | Check the selected paths, application identities and the checkout. Required metadata was missing or could not be interpreted. |
+
+Two unlisted versions can be identical. A true `same_version` alone does not establish support. This check reads no conversations and leaves app files, bookmarks and installation records untouched. Only normal package inspection and native acceptance can verify a candidate.
 
 ## Compatible packages
 
@@ -16,10 +28,15 @@ Estimation runs locally. The bookmark uses a private IndexedDB store. Whole-turn
 | --- | --- |
 | 26.1111.21308, build **27194** | Pinned source. Earlier bookmark release also tested in the native alongside app. |
 | 26.1120.50957, build **30866** | A live request in the signed candidate showed **Estimated 12% · about 15–25 sec left** and finished about **16 seconds** after that estimate. The alongside upgrade preserved the closed bookmark store byte for byte. The installed app opened normally. |
+| 26.1123.101703, build **33106** | Installed on macOS 27.2.1. The app opened normally, the amber bookmark appeared next to the chat title, and a live request went from **Estimating…** to **100% · Complete** before the bar cleared. |
 
 The live timing check used comparable single-command requests. Multi-step timing remains pending. The builder checks the exact original package bytes. After an original-app update, the launcher requires a candidate prepared for that version. This unofficial project distributes the modification source. Each builder supplies their own installed app and Apple-issued signing identity.
 
 You need Apple Silicon, macOS 14 or later, Python 3.11+, Node.js 22+, Xcode Command Line Tools and several GB of free disk space. Personal signing omits vendor-only Keychain, push and app-group entitlements. Sign-in or vendor integrations may differ. The previously tested development build opened normally and failed Gatekeeper's distribution assessment. If macOS blocks launch, use the original app.
+
+## Windows
+
+Use the [Windows compatibility check](windows/README.md) on your PC to identify the installed desktop build and check whether its sidebar and composer files match a reviewed version. The Windows installer and native UI checks are pending.
 
 ## Build and try the alongside app
 
@@ -74,7 +91,7 @@ python3 scripts/local_fixtures.py --app /Applications/ChatGPT.app
 npm run test:integration:30866
 ```
 
-Use `test:integration:27194` for a 27194 original. With both fixture sets available, `npm run test:integration` runs both groups. Generated source fixtures and candidates stay in ignored `build/`. Check the test output for skipped source probes. [Verification scope](docs/VERIFICATION.md) · [Contributing](CONTRIBUTING.md)
+Use `test:integration:27194` or `test:integration:33106` for those builds. With all three fixture sets available, `npm run test:integration` runs every group. Generated source fixtures and candidates stay in ignored `build/`. Check the test output for skipped source probes. [Verification scope](docs/VERIFICATION.md) · [Contributing](CONTRIBUTING.md)
 
 ## License
 

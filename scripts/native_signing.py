@@ -105,6 +105,14 @@ def validate_signed_contents(directory, bundle, record):
         r.require((strip(node) == strip(before[key]) if key in mutable else node == before[key]),
                   'Unexpected signing change: '+key)
     run('/usr/bin/codesign','--verify','--deep','--strict','-R=anchor apple generic',str(bundle))
-    r.require(r.file_digest(bundle/r.ARCHIVE) == record['archive_sha256'] and
-              r.file_digest(bundle/'Contents/Info.plist') == record['plist_sha256'], 'Archive/plist changed')
+    r.require(r.file_digest(bundle/'Contents/Info.plist') == record['plist_sha256'], 'Plist changed')
+    # Older single-archive manifests only carry the app archive fingerprint.
+    updates = record.get('archive_updates', {r.ARCHIVE:{'sha256':record['archive_sha256'],
+                                                        'header_sha256':record['archive_header_sha256']}})
+    r.require(updates.keys() == set(r.archive_paths(record.get('source_build'))), 'Archive set changed')
+    for relative,expected in updates.items():
+        key = relative.removeprefix('Contents/')
+        r.require(r.file_digest(bundle/relative) == expected['sha256'] and
+                  info['ElectronAsarIntegrity'].get(key) == {'algorithm':'SHA256', 'hash':expected['header_sha256']},
+                  'Signed archive integrity changed: '+relative)
     return r.fingerprint(after)

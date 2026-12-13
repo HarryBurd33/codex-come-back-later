@@ -1,4 +1,5 @@
 import {createHash} from 'node:crypto';
+import {factoryTable, patchSubmission, replaceOne, runtime} from './bookmark_shared.mjs';
 
 const rowPath = 'webview/assets/async/364303.2eba5f3e06.js';
 const composerPath = 'webview/assets/async/993845.87872ed7a7.js';
@@ -12,22 +13,6 @@ export const BOOKMARK_30866_TARGETS = Object.freeze({
   'webview/assets/async/702506.cf9f68e0a8.js': 'f6c805999d4a5fcead92ef2d6314d4c4785f3bd4fbf961ae861b2b6287f1aad6',
   'webview/assets/async/818947.5d0f4d75a3.js': 'a09797311cf3418d4bc22d8b12596373b0a0662f21b97010b04e42d3b615c7f0',
 });
-
-const runtime = 'globalThis.__codexComeBackLater';
-
-function replaceOne(source, before, after, label) {
-  if (source.split(before).length !== 2) throw new Error('Expected one 30866 bookmark anchor for ' + label);
-  return source.replace(before, () => after);
-}
-
-async function factoryTable(source) {
-  if (!source.startsWith('export const __rspack_esm_ids=')) throw new Error('Unexpected 30866 bookmark chunk');
-  const chunk = await import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
-  if (Object.keys(chunk).sort().join(',') !== '__rspack_esm_ids,__webpack_modules__') {
-    throw new Error('Unexpected 30866 bookmark chunk exports');
-  }
-  return chunk.__webpack_modules__;
-}
 
 function patchRow(source, renderer) {
   if (!renderer?.includes('titlePrefix:tv,secondaryContent:tf')) {
@@ -75,21 +60,6 @@ function patchComposer(factory, dispatcher) {
     throw new Error('30866 automatic submit route changed');
   }
   return source;
-}
-
-function patchSubmission(source) {
-  const descriptor = source.match(/async function et\((\w+),(\w+)\)\{let (\w+)=\{\.\.\.\1,clientUserMessageId:/)?.[3];
-  const optimization = source.match(/&&!0===(\w+)\.acceptLocally&&null==\1\.editPosition/)?.[0];
-  const local = source.match(/acceptLocally:\w+\.acceptLocally&&!\w+,options:/)?.[0];
-  const receipt = source.match(/return"sent"===(\w+)\.status&&"steer"===\1\.kind&&/);
-  if (!descriptor || !optimization || !local || !receipt) throw new Error('Unexpected 30866 submission path');
-  const requiresReceipt = runtime + '.requiresReceipt(' + descriptor + '.context)';
-  source = replaceOne(source, optimization, optimization + '&&!' + requiresReceipt, 'native local fast path');
-  source = replaceOne(source, local, local.replace(',options:', '&&!' + requiresReceipt + ',options:'), 'authoritative queue receipt');
-  return replaceOne(source, receipt[0],
-    'return await ' + runtime + '.accepted(' + descriptor + '.context,' + receipt[1] +
-    ',{hostId:' + descriptor + '.managerHostId,threadId:' + descriptor + '.targetConversationId}),' +
-    receipt[0].slice('return'.length), 'accepted native receipt');
 }
 
 /**

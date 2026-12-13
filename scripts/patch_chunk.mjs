@@ -12,6 +12,10 @@ if (input.build === '30866') {
   const {patchBookmark30866} = await import('./bookmark_30866.mjs');
   source = await patchBookmark30866(input.path, input.rawSource, source);
   modules = [];
+} else if (input.build === '33106') {
+  const {patchBookmark33106} = await import('./bookmark_33106.mjs');
+  source = await patchBookmark33106(input.path, input.rawSource, source);
+  modules = [];
 }
 if (!source.startsWith('export const __rspack_esm_ids=')) throw Error('Unexpected chunk format');
 // Pinned installed chunks export function tables. No module factory is invoked.

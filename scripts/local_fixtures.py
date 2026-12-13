@@ -45,7 +45,7 @@ def generate(app):
     legacy = build_number == '27194'
     destination = r.ROOT/'build'/('test-fixtures' if legacy else f'test-fixtures-{build_number}')
     r.require(not destination.exists(),'Test fixtures already exist; preserve or remove this generated directory explicitly')
-    archive = Asar(app/r.ARCHIVE)
+    archive = Asar(app/r.archive_paths(build_number)[-1])
     fixture = legacy_modules(archive) if legacy else None
     replacements = build.overlay(app,{'purpose':'offline-fixture-only'})
     destination.mkdir(parents=True,mode=0o700)

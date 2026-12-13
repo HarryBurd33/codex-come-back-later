@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import plistlib
 import re
+import shutil
 import subprocess
 
 from asar_read import Asar
@@ -14,15 +15,14 @@ import native_signing as signing
 import native_asar_integrity as integrity
 import macho_signature_payload as macho
 import progress_composer
+import renderer_overlay
 
 WORK = r.ROOT/'build/candidates'
 ENTRY = '.vite/build/early-bootstrap.js'
 LAUNCHER = 'Contents/MacOS/MarkerLauncher'
 DISPLAY = 'Codex Marker'
 DEFAULT_ID = 'local.codexmarker.app'
-SUPPORTED_BUILDS = ('27194', '30866')
-RUNTIME_FILES = ('state.mjs','browser-store.mjs','runtime.mjs','request-progress.mjs',
-                 'host-progress.mjs','progress-view.mjs','progress-runtime.mjs','progress.css')
+SUPPORTED_BUILDS = ('27194', '30866', '33106')
 
 
 def paths(label):
@@ -42,10 +42,16 @@ def source(app, required_build=None):
     r.require(required_build in (None, expected['build']), 'Original build no longer matches this candidate')
     r.require([info.get(k) for k in ('CFBundleIdentifier','CFBundleShortVersionString','CFBundleVersion')] ==
               [expected[k] for k in ('bundle_id','version','build')],'Unsupported original app version')
-    r.require(r.file_digest(app/'Contents/Info.plist') == expected['plist_sha256'] and
-              r.file_digest(app/r.ARCHIVE) == expected['archive_sha256'],'Original package bytes differ')
-    archive = Asar(app/r.ARCHIVE)
-    r.require(r.digest(archive.header_bytes) == expected['header_sha256'],'Original ASAR header differs')
+    r.require(r.file_digest(app/'Contents/Info.plist') == expected['plist_sha256'], 'Original plist differs')
+    for relative in r.archive_paths(expected['build']):
+        prefix = 'webview_' if relative == r.WEBVIEW_ARCHIVE else ''
+        r.require(r.file_digest(app/relative) == expected[prefix+'archive_sha256'],
+                  'Original ASAR bytes differ: '+relative)
+        header = r.digest(Asar(app/relative).header_bytes)
+        key = relative.removeprefix('Contents/')
+        r.require(header == expected[prefix+'header_sha256'] and
+                  info['ElectronAsarIntegrity'].get(key) == a.integrity_record(header),
+                  'Original ASAR header differs: '+relative)
     requirement = 'identifier "com.openai.codex" and anchor apple generic and certificate leaf[subject.OU] = "2DC432GLL2"'
     signing.run('/usr/bin/codesign','--verify','--deep','--strict','-R='+requirement,str(app))
     signing.run('/usr/sbin/spctl','--assess','--type','execute',str(app))
@@ -68,10 +74,10 @@ def configuration(app, home, identifier, expected):
         receipt = r.canonical(root/'isolation.json')
         r.require(receipt.is_file(), 'Existing private state has no isolation receipt')
         saved = receipt.read_bytes()
-        if expected['build'] == '30866':
-            # Reuse exactly this profile's old receipt. All ownership, location,
-            # path and identity fields must match, including their serialization.
-            previous = pins('27194')
+        # The original version in a legacy profile identifies its creation. The
+        # launcher independently checks the currently reviewed official version.
+        for build in SUPPORTED_BUILDS[:SUPPORTED_BUILDS.index(expected['build'])]:
+            previous = pins(build)
             prior = {**result, 'originalBuild':previous['build'], 'originalVersion':previous['version']}
             if saved == config_bytes(prior):
                 return prior
@@ -111,43 +117,26 @@ def compile_launcher(config, output, generated_source, *, original_info=None, te
 def overlay(app, config):
     expected = pins(plistlib.loads((app/'Contents/Info.plist').read_bytes())['CFBundleVersion'])
     build = expected['build']
-    archive = Asar(app/r.ARCHIVE)
-    index = archive.read('/webview/index.html');app_entry = expected['app_entry']
-    r.require(r.digest(index) == expected['index_sha256'] and
-              r.digest(archive.read('/'+app_entry)) == expected['app_entry_sha256'],'Renderer entry differs')
-    modules = sorted(m for target in expected['targets'] for m in target['modules'])
-    expected_modules = ['cojq','oprL']+['seW7']*9 if build == '27194' else ['oprL']+['seW7']*6+['uZSj']
-    r.require(modules == expected_modules,'Incomplete patch targets')
-    replacements = {}
-    for target in expected['targets']:
-        data = archive.read('/'+target['path'])
-        r.require(r.digest(data) == target['sha256'],'Source chunk differs: '+target['path'])
-        source_text = data.decode()
-        payload = {'source':source_text,'modules':target['modules'],'build':build}
-        if target['path'] == progress_composer.COMPOSER_PATHS[build]:
-            payload['source'] = progress_composer.transform(data,build).decode()
-        if build == '30866':
-            payload.update(path=target['path'], rawSource=source_text)
-        result = subprocess.run(['node',str(r.ROOT/'scripts/patch_chunk.mjs')],
-                                input=json.dumps(payload),capture_output=True,text=True,timeout=60)
-        r.require(result.returncode == 0, f"Patch failed for {target['path']}: {result.stderr[:700]}")
-        replacements[target['path']] = json.loads(result.stdout)['source'].encode()
-    app_url = '/'+app_entry.removeprefix('webview/')
-    anchor = f'<script type="module" src="{app_url}">'.encode()
-    r.require(index.count(anchor) == 1,'Unexpected renderer script')
-    r.require(index.count(b'</head>') == 1, 'Unexpected renderer stylesheet insertion point')
-    replacements['webview/index.html'] = index.replace(anchor,b'<script type="module" src="/assets/come-back-later/bootstrap.mjs">').replace(
-        b'</head>', b'<link rel="stylesheet" href="/assets/come-back-later/progress.css"></head>')
-    replacements['webview/assets/come-back-later/bootstrap.mjs'] = (
-        'import "./runtime.mjs";\nimport "./progress-runtime.mjs";\nawait import('+json.dumps(app_url)+');\n').encode()
-    for name in RUNTIME_FILES:
-        replacements['webview/assets/come-back-later/'+name] = (r.ROOT/'src'/name).read_bytes()
-    package = json.loads(archive.read('/package.json'))
+    archive = Asar(app/r.archive_paths(build)[-1])
+    replacements = renderer_overlay.build_package_overlay(archive, expected)
+    main_archive = Asar(app/r.ARCHIVE)
+    package = json.loads(main_archive.read('/package.json'))
     r.require(package['main'] == ENTRY,'Native entry differs')
     package.update(name='codex-marker-local',productName=DISPLAY)
     replacements['package.json'] = (json.dumps(package,indent=2)+'\n').encode()
-    replacements[ENTRY] = bootstrap(config)+b'\n'+archive.read('/'+ENTRY)
+    replacements[ENTRY] = bootstrap(config)+b'\n'+main_archive.read('/'+ENTRY)
     return replacements
+
+
+def archive_overlays(build, replacements):
+    paths = r.archive_paths(build)
+    if len(paths) == 1:
+        return {r.ARCHIVE:replacements}
+    main = {key:data for key,data in replacements.items() if not key.startswith('webview/')}
+    renderer = {key:data for key,data in replacements.items() if key.startswith('webview/')}
+    r.require(main.keys() == {'package.json', ENTRY} and 'webview/index.html' in renderer,
+              'Invalid split archive overlay')
+    return {r.ARCHIVE:main, r.WEBVIEW_ARCHIVE:renderer}
 
 
 def verify_archive(original, output, replacements):
@@ -189,19 +178,24 @@ def prepare(label, app, home, identifier=DEFAULT_ID):
     backup = directory/'original.app';r.copy_bundle(app,backup,entries)
     r.write_json(directory/'original-inventory.json',entries)
     r.copy_bundle(backup,bundle,entries)
-    tree,nodes,_,base,_,_ = a.archive_index(backup/r.ARCHIVE)
-    output = directory/'app.asar'
-    header = a.write_archive(backup/r.ARCHIVE,tree,nodes,base,replacements,output)
-    verify_archive(backup/r.ARCHIVE,output,replacements)
-    import shutil
-    shutil.copyfile(output,bundle/r.ARCHIVE)
     info = copy.deepcopy(original_info)
+    archive_updates = {}
+    for relative,changes in archive_overlays(source_build,replacements).items():
+        original = backup/relative
+        output = directory/Path(relative).name
+        tree,nodes,_,base,_,_ = a.archive_index(original)
+        header = a.write_archive(original,tree,nodes,base,changes,output)
+        verify_archive(original,output,changes)
+        shutil.copyfile(output,bundle/relative)
+        digest = r.file_digest(output)
+        r.require(r.file_digest(bundle/relative) == digest, 'Candidate archive copy differs: '+relative)
+        archive_updates[relative] = {'sha256':digest, 'header_sha256':header}
+        info['ElectronAsarIntegrity'][relative.removeprefix('Contents/')] = a.integrity_record(header)
     info.update(CFBundleIdentifier=identifier,CFBundleName=DISPLAY,CFBundleDisplayName=DISPLAY,
                 CFBundleExecutable='MarkerLauncher',CrProductDirName=identifier)
     for key in ('CFBundleURLTypes','CFBundleAlternateNames','CFBundleDocumentTypes',
                 'UTExportedTypeDeclarations','UTImportedTypeDeclarations','NSUserActivityTypes'):
         info.pop(key,None)
-    info['ElectronAsarIntegrity'][a.INTEGRITY_KEY] = a.integrity_record(header)
     (bundle/'Contents/Info.plist').write_bytes(plistlib.dumps(info,fmt=plistlib.FMT_XML,sort_keys=False))
     framework = next(item for item in plan if item['object'] == signing.FRAMEWORKS[0])
     native = bundle/framework['binary']
@@ -220,13 +214,14 @@ def prepare(label, app, home, identifier=DEFAULT_ID):
     expected_paths = entries.keys()-{'Contents/embedded.provisionprofile'}|{LAUNCHER}
     r.require(before.keys() == expected_paths,'Unplanned bundle paths')
     changed = {k for k in before if k not in entries or before[k] != entries[k]}
-    r.require(changed == {r.ARCHIVE,'Contents/Info.plist',framework['binary'],LAUNCHER},'Unplanned bundle changes')
+    r.require(changed == {*archive_updates,'Contents/Info.plist',framework['binary'],LAUNCHER},'Unplanned bundle changes')
     r.write_json(directory/'before-sign.json',before)
     (directory/'entitlements').mkdir(mode=0o700)
     for i,item in enumerate(plan):(directory/'entitlements'/f'{i}.plist').write_bytes(plistlib.dumps(item['entitlements']))
     record.update(status='prepared-not-signed',prepared_fingerprint=r.fingerprint(before),
                   before_sign_sha256=r.file_digest(directory/'before-sign.json'),
-                  archive_sha256=r.file_digest(bundle/r.ARCHIVE),archive_header_sha256=header,
+                  archive_sha256=archive_updates[r.ARCHIVE]['sha256'],
+                  archive_header_sha256=archive_updates[r.ARCHIVE]['header_sha256'], archive_updates=archive_updates,
                   plist_sha256=r.file_digest(bundle/'Contents/Info.plist'),
                   replacements={k:r.digest(v) for k,v in replacements.items()})
     r.write_json(directory/'manifest.json',record)

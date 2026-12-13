@@ -2,6 +2,7 @@
 from datetime import datetime,timezone,timedelta
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import sys
@@ -114,14 +115,19 @@ class ProfileUpgradeTest(unittest.TestCase):
                 receipt = state/'isolation.json'
                 original_bytes = build.config_bytes(previous)
                 receipt.write_bytes(original_bytes)
-                self.assertEqual(build.configuration(*args,build.pins('30866')),previous)
-                self.assertEqual(receipt.read_bytes(),original_bytes)
+                for target in ('30866','33106'):
+                    self.assertEqual(build.configuration(*args,build.pins(target)),previous)
+                    self.assertEqual(receipt.read_bytes(),original_bytes)
+                receipt.write_bytes(build.config_bytes(current))
+                self.assertEqual(build.configuration(*args,build.pins('33106')),current)
+                self.assertEqual(receipt.read_bytes(),build.config_bytes(current))
                 for field, value in (('sharedCodexHome','/another-home'),('originalInfo','/other-app'),
                                      ('originalVersion','unreviewed-version')):
                     changed = build.config_bytes({**previous,field:value})
                     receipt.write_bytes(changed)
-                    with self.assertRaisesRegex(ValueError,'another configuration'):
-                        build.configuration(*args,build.pins('30866'))
+                    for target in ('30866','33106'):
+                        with self.assertRaisesRegex(ValueError,'another configuration'):
+                            build.configuration(*args,build.pins(target))
                     self.assertEqual(receipt.read_bytes(),changed)
 
     def test_supported_but_different_original_cannot_install_an_existing_candidate(self):
@@ -134,7 +140,43 @@ class ProfileUpgradeTest(unittest.TestCase):
                 build.source(app,required_build='27194')
 
 
+class BundleCopyTest(unittest.TestCase):
+    def test_copy_preserves_mixed_groups_acl_xattrs_and_symlink(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            source, destination = root/'source.app', root/'copied.app'
+            source.mkdir()
+            group = source.stat().st_gid
+            alternate = next((gid for gid in os.getgroups() if gid != group), None)
+            if alternate is None:
+                self.skipTest('A second local group is required to reproduce mixed group ownership')
+            os.chown(source, -1, alternate)
+            payload = source/'Info.plist'
+            payload.write_text('sample')
+            os.chown(payload, -1, group)
+            r.output('/bin/chmod', '+a', 'everyone allow read', str(payload))
+            r.output('/usr/bin/xattr', '-w', 'org.codexmarker.copy-test', 'sample', str(payload))
+            (source/'link').symlink_to(payload.name)
+            entries = r.tree(source)
+            self.assertNotEqual(entries['.']['gid'],entries['Info.plist']['gid'])
+            self.assertTrue(entries['Info.plist']['acl'])
+            self.assertIn('org.codexmarker.copy-test', entries['Info.plist']['xattrs'])
+            r.copy_bundle(source, destination, entries)
+            self.assertEqual(r.tree(destination), entries)
+
+
 class ArchiveReadbackTest(unittest.TestCase):
+    def test_split_archive_routes_only_renderer_entries_to_webview(self):
+        changes = {'package.json':b'package', build.ENTRY:b'bootstrap',
+                   'webview/index.html':b'index', 'webview/assets/marker.mjs':b'marker'}
+        self.assertEqual(build.archive_overlays('30866',changes),{r.ARCHIVE:changes})
+        self.assertEqual(build.archive_overlays('33106',changes), {
+            r.ARCHIVE:{'package.json':b'package', build.ENTRY:b'bootstrap'},
+            r.WEBVIEW_ARCHIVE:{'webview/index.html':b'index', 'webview/assets/marker.mjs':b'marker'},
+        })
+        with self.assertRaisesRegex(ValueError,'Invalid split archive overlay'):
+            build.archive_overlays('33106',{**changes,'extra.js':b'unexpected'})
+
     def test_alias_empty_added_file_and_corrupt_archive(self):
         with tempfile.TemporaryDirectory() as folder:
             root=Path(folder).resolve();original=root/'source.asar';output=root/'result.asar'

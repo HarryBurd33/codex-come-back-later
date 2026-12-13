@@ -16,9 +16,17 @@ class Composer:
     account: str
     conversations: str
     turns: str
+    thread_id: str = "s"
 
 
 _COMPOSERS = {
+    "33106": Composer(
+        "webview/assets/async/852088.3d517e9177.js",
+        ("0f748f0ba8610aecfdee74c941c49227e1844dcb41649bca23f3323c4659ae3c",),
+        "function um(e){let t,n,l,r=(0,a.c)(9),{children:s,conversationId:i}=e;",
+        "l=r[8],l}function up(e)", "l",
+        "p", "i", "E", "j", "I", "sH", "i",
+    ),
     "30866": Composer(
         "webview/assets/async/993845.87872ed7a7.js",
         ("134ea1399523d400a2c98f89fbcb4318d954a71228820b3ef23a1d041d0d580f",),
@@ -76,12 +84,12 @@ def transform(source: bytes, build: str) -> bytes:
     text = source.decode("utf-8")
     if text.count(spec.wrapper) != 1 or text.count(spec.wrapper_end) != 1:
         raise ValueError(f"Ambiguous progress composer wrapper for build {build}")
-    # s is the wrapper's scoped local conversation ID. Its original result
+    # The wrapper supplies a scoped local conversation ID. Its original result
     # contains the native approvals, text editor, stop and queue controls.
     before, after = spec.wrapper_end.split("," + spec.result + "}", 1)
     mounted = (
         "(0,o.jsxs)(o.Fragment,{children:["
-        "s==null?null:(0,o.jsx)(__MarkerRequestProgress,{threadId:s},s),"
+        f"{spec.thread_id}==null?null:(0,o.jsx)(__MarkerRequestProgress,{{threadId:{spec.thread_id}}},{spec.thread_id}),"
         + spec.result + "]})"
     )
     text = text.replace(spec.wrapper_end, before + "," + mounted + "}" + after)
