@@ -87,6 +87,28 @@ Get-MarkerReport $exe $profiles | ConvertTo-Json -Depth 12 -Compress
             self.assertNotIn(sensitive, result.stdout)
         return json.loads(result.stdout)
 
+    def test_plain_resource_is_read_and_hashed(self):
+        # Isolate the first failing stage without printing any local paths or file contents.
+        data = b"inert test resource"
+        (self.resources / "placeholder.bin").write_bytes(data)
+        command = r"""
+. $env:MARKER_COLLECTOR
+$Error.Clear()
+$plain = Get-PlainFile $env:MARKER_APP "app/resources/placeholder.bin"
+$record = Get-Artifact $env:MARKER_APP "app/resources/placeholder.bin" @()
+$problem = if ($Error.Count) { @($Error[0].Exception.GetType().Name, $Error[0].InvocationInfo.ScriptLineNumber, $Error[0].FullyQualifiedErrorId) }
+@{ found = [IO.File]::Exists($plain); state = $record.state; bytes = $record.bytes
+   sha = $record.sha256; problem = $problem } | ConvertTo-Json -Compress
+"""
+        env = dict(os.environ, MARKER_COLLECTOR=str(ROOT / "windows/Collect-MarkerCompatibility.ps1"),
+                   MARKER_APP=str(self.root))
+        result = subprocess.run([SHELL, "-NoLogo", "-NoProfile", "-NonInteractive", "-Command", command],
+                                capture_output=True, text=True, timeout=30, env=env)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout),
+                         {"found": True, "state": "read", "bytes": len(data),
+                          "sha": sha(data), "problem": None})
+
     def test_split_archive_hashes_and_exact_match(self):
         write_archive(self.resources / "app.asar", {"package.json": b"{}"})
         archive = self.resources / "webview.asar"
